@@ -41,6 +41,11 @@ html:has(.b-app) body { background: #ffffff; overscroll-behavior: none; }
    een beginscherm-app ±59pt te kort en wordt alles onderaan afgesneden (screenshots Jens 29-11). --b-gat (Basis.tsx)
    blijft als vangnet: is er toch een gat, dan reserveert de balk geen ruimte voor de home-balk (--b-onder = 0). */
 html:has(.b-app), html:has(.b-app) body, html:has(.b-app) #root { height: auto; min-height: 100%; }
+/* WebKit bug 301108 (iOS 26, beginscherm-app): de webview is ±safe-area-top te kort. Het document minstens zo hoog
+   maken als scherm + die inset laat iOS de webview tot onderaan doortrekken (oplossing uit frappe-ui #1284 e.a.). */
+@media (display-mode: standalone) {
+  html:has(.b-app) { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+}
 .b-app { min-height: 100dvh; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow-x: clip; background: var(--b-bg); }
 .b-scroll { flex: 1; padding: env(safe-area-inset-top, 0px) 0 16px; }
 .b-pagina { padding: 20px 22px 0; }
