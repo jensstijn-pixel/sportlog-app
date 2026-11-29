@@ -34,7 +34,9 @@ html:has(.b-app) body { background: #ffffff; overscroll-behavior: none; }
 :where(.b-app, .b-sheet) :where(p, h1, h2, h3) { margin: 0; }
 
 /* ---------- schil ---------- */
-.b-app { height: 100dvh; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; position: relative; overflow: hidden; background: var(--b-bg); }
+/* Vast over het hele scherm (ook onder de home-balk): als beginscherm-app telt iOS die strook niet mee in 100dvh,
+   waardoor de tabbalk ~50pt te hoog zweefde (screenshot Jens 29-11). */
+.b-app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--b-bg); }
 .b-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: env(safe-area-inset-top, 0px) 0 calc(max(12px, env(safe-area-inset-bottom, 0px) - 8px) + 82px); }
 .b-pagina { padding: 20px 22px 0; }
