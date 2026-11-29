@@ -43,7 +43,29 @@ const ICOON = {
   chev: <svg className="b-chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" /></svg>,
 }
 
+/** iOS 26-fout als beginscherm-app: de webview begint bovenin (safe-area boven > 0) maar is maar
+ *  `scherm − safe-area boven` hoog, dus onderaan blijft een gat ter grootte van de statusbalk.
+ *  We meten dat gat en zetten het in --b-gat; basis.css rekt de app en de panelen dat stuk omlaag. */
+function meetGat() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);visibility:hidden'
+  document.body.appendChild(probe)
+  const boven = parseFloat(getComputedStyle(probe).paddingTop) || 0
+  probe.remove()
+  const staand = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone
+  const tekort = screen.height - window.innerHeight // Daily draait alleen staand (manifest)
+  const gat = staand && boven > 0 && Math.abs(tekort - boven) <= 2 ? boven : 0
+  document.documentElement.style.setProperty('--b-gat', `${gat}px`)
+  return gat
+}
+
 export function Basis(p: BasisProps) {
+  useEffect(() => {
+    meetGat()
+    const opnieuw = () => meetGat()
+    window.addEventListener('resize', opnieuw)
+    return () => window.removeEventListener('resize', opnieuw)
+  }, [])
   const [tab, setTab] = useState<Tab>('vandaag')
   const [paneel, setPaneel] = useState<Paneel>(null)
   const scroll = useRef<HTMLElement>(null)
@@ -114,7 +136,7 @@ function SchermMaten() {
       `app ${Math.round(app?.top ?? -1)}–${Math.round(app?.bottom ?? -1)}`,
       `bar-onder ${Math.round(bar?.bottom ?? -1)}`,
       `standalone ${matchMedia('(display-mode: standalone)').matches ? 'ja' : 'nee'}/${nav.standalone ? 'ja' : 'nee'}`,
-      `css 29-11 fixed`,
+      `gat ${getComputedStyle(document.documentElement).getPropertyValue('--b-gat') || '0'}`,
     ].join(' · '))
     probe.remove()
   }, [])

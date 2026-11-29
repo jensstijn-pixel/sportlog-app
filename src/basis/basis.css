@@ -35,8 +35,10 @@ html:has(.b-app) body { background: #ffffff; overscroll-behavior: none; }
 
 /* ---------- schil ---------- */
 /* Vast over het hele scherm (ook onder de home-balk): als beginscherm-app telt iOS die strook niet mee in 100dvh,
-   waardoor de tabbalk ~50pt te hoog zweefde (screenshot Jens 29-11). */
-.b-app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--b-bg); }
+   waardoor de tabbalk ~50pt te hoog zweefde (screenshot Jens 29-11). iOS 26 als beginscherm-app: de app begint bovenin
+   (onder de statusbalk) maar is maar `scherm − statusbalk` hoog, dus er blijft onderaan een gat. --b-gat (gezet in
+   Basis.tsx) rekt de app en de panelen dat stuk omlaag; op toestellen zonder die fout is hij 0. */
+.b-app { position: fixed; inset: 0 0 calc(-1 * var(--b-gat, 0px)) 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--b-bg); }
 .b-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: env(safe-area-inset-top, 0px) 0 calc(max(12px, env(safe-area-inset-bottom, 0px) - 8px) + 82px); }
 .b-pagina { padding: 20px 22px 0; }
@@ -133,9 +135,9 @@ button.b-kaart:active { transform: scale(.98); }
 .b-tabbar button[aria-selected="true"] { color: var(--b-accent); background: color-mix(in srgb, var(--b-ink) 8%, transparent); }
 
 /* ---------- sheet ---------- */
-.b-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); opacity: 0; transition: opacity 280ms var(--b-ease); z-index: 40; }
+.b-dim { position: fixed; inset: 0 0 calc(-1 * var(--b-gat, 0px)) 0; background: rgba(0, 0, 0, .4); opacity: 0; transition: opacity 280ms var(--b-ease); z-index: 40; }
 .b-dim.open { opacity: 1; }
-.b-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; z-index: 41; background: var(--b-s-bg); border-radius: 18px 18px 0 0;
+.b-sheet { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--b-gat, 0px)); max-width: 480px; margin: 0 auto; z-index: 41; background: var(--b-s-bg); border-radius: 18px 18px 0 0;
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 14px); display: flex; flex-direction: column;
   transform: translateY(106%); transition: transform 380ms var(--b-ease-sheet); }
 .b-sheet.open { transform: translateY(0); }
