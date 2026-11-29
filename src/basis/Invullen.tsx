@@ -121,7 +121,13 @@ export function Invullen({
         <div className="b-veld"><label>Slaapscore</label>{invoer(w.h.score, zet('h', 'score'), vb.score, { label: 'Slaapscore' })}<span className="eh" /></div>
         <div className="b-veld"><label>HRV<small>gemiddeld</small></label>{invoer(w.h.hrv, zet('h', 'hrv'), vb.hrv, { label: 'HRV' })}<span className="eh">ms</span></div>
         <div className="b-veld"><label>Rusthartslag<small>laagste</small></label>{invoer(w.h.rhr, zet('h', 'rhr'), vb.rhr, { label: 'Rusthartslag' })}<span className="eh">bpm</span></div>
-        <div className="b-veld"><label>Temperatuur<small>afwijking, mag negatief</small></label>{invoer(w.h.temp, zet('h', 'temp'), '0,0', { dec: true, label: 'Temperatuur' })}<span className="eh">°C</span></div>
+        <div className="b-veld">
+          <label>Temperatuur<small>afwijking, mag negatief</small></label>
+          {/* Het cijfertoetsenbord van iOS heeft geen minteken (Jens, 29-11): daarom een ±-knop. */}
+          <button type="button" className="b-plusmin" aria-label="Plus of min"
+            onClick={() => { const t = w.h.temp.trim(); zet('h', 'temp')(t.startsWith('-') ? t.slice(1) : `-${t}`) }}>±</button>
+          {invoer(w.h.temp, zet('h', 'temp'), '0,0', { dec: true, kort: true, label: 'Temperatuur' })}<span className="eh">°C</span>
+        </div>
 
         <h3 className="b-sectie">Gewicht</h3>
         <div className="b-veld">

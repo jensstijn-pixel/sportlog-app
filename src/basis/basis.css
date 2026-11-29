@@ -178,6 +178,8 @@ button.b-kaart:active { transform: scale(.98); }
 .b-veld input:focus { outline: 2px solid var(--b-accent); }
 .b-veld input::placeholder { color: var(--b-ink2); opacity: .6; }
 .b-veld input.fout { outline: 2px solid var(--b-rood); }
+.b-plusmin { width: 40px; min-height: 38px; border-radius: 10px; background: var(--b-veld); font: 600 19px/1 var(--b-rond); text-align: center; color: var(--b-accent); transition: transform 120ms var(--b-ease); }
+.b-plusmin:active { transform: scale(.92); }
 .b-veld .eh { width: 30px; flex: none; color: var(--b-ink2); font-size: 14px; }
 .b-veld .eh.kort { width: 14px; }
 .b-seg { display: flex; flex: none; background: var(--b-veld); border-radius: 10px; padding: 2px; }
