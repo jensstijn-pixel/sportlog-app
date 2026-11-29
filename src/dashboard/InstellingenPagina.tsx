@@ -71,7 +71,8 @@ export function InstellingenPagina({
   async function bewaarEnTest() {
     setBezig(true)
     setMelding(null)
-    const inst = { token: token.trim(), owner: owner.trim(), repo: repo.trim() }
+    // Een token bevat nooit witruimte of onzichtbare tekens; plakken uit Notities voegt die soms toe (29 nov).
+    const inst = { token: token.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, ''), owner: owner.trim() || 'jensstijn-pixel', repo: repo.trim() || 'sportlog-data' }
     opslag.zetInstellingen(inst)
     const uitkomst = await controleer(inst)
     setMelding(uitkomst.ok ? { tekst: 'Gekoppeld. Alles wat je invult gaat voortaan vanzelf naar de Mac.', goed: true } : { tekst: uitkomst.fout, goed: false })
