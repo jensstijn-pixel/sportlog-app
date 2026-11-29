@@ -1,20 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Gewicht as GewichtType, Herstel as HerstelType, Notitie, Schermtijd as SchermtijdType, Taak } from './types'
-import {
-  bewaarGewicht,
-  bewaarHerstel,
-  bewaarNotitie,
-  bewaarSchermtijd,
-  bewaarTaak,
-  bewaarMeppie,
-  nieuwId,
-  opslag,
-  verwijderNotitie,
-} from './lib/opslag'
+import { bewaarGewicht, bewaarHerstel, bewaarSchermtijd, bewaarTaak, nieuwId, opslag } from './lib/opslag'
 import {
   haalBijVanRepo,
   haalTerug,
-  stelVraag,
   syncGewicht,
   syncHerstel,
   syncPosten,
@@ -23,19 +12,13 @@ import {
   syncWachtrij,
   syncMeppie,
 } from './lib/github'
-import { nuISO, vandaagISO } from './lib/datum'
-import { InstellingenPagina } from './dashboard/InstellingenPagina'
-import { InvulPaneel, type InvulSoort } from './dashboard/InvulPaneel'
-import { Schil, type Pagina } from './dashboard/Schil'
-import { Overzicht } from './dashboard/Overzicht'
-import { PAGINAS } from './dashboard/Paginas'
-import { LogboekPagina } from './dashboard/LogboekPagina'
+import { nuISO } from './lib/datum'
 import { bouwModel } from './dashboard/model'
-import type { MeppieMelding } from './dashboard/typen'
+import { Basis } from './basis/Basis'
 
-/** Sinds 11 nov 2026: het dashboard (zijbalk + widgets) is de schil. Een `pagina` is alles wat
- *  in de zijbalk staat; invullen (Oura, gewicht, schermtijd) opent als paneel daarbovenop. */
-type Scherm = { naam: 'pagina'; p: Pagina }
+/** Sinds 29 nov 2026: de basisversie (src/basis) is de schil: Vandaag + Taken. Het dashboard van 11 nov
+ *  (src/dashboard) wordt niet meer getoond; model.ts en de instellingenpagina worden nog gebruikt.
+ *  Sync en opslag zijn ongewijzigd. */
 
 /** Alles wat nog naar GitHub moet, over alle wachtrijen heen. */
 function aantalWachtend(): number {
@@ -51,13 +34,6 @@ function aantalWachtend(): number {
 }
 
 export default function App() {
-  const [scherm, setScherm] = useState<Scherm>({ naam: 'pagina', p: 'overzicht' })
-  const [paneel, setPaneel] = useState<InvulSoort | null>(null)
-  const [nieuweNotitieOpen, setNieuweNotitieOpen] = useState(false)
-  const naar = (p: Pagina) => {
-    setScherm({ naam: 'pagina', p })
-    window.scrollTo(0, 0)
-  }
   const [notities, setNotities] = useState<Notitie[]>(() => opslag.notities())
   const [taken, setTaken] = useState<Taak[]>(() => opslag.taken())
   const [herstel, setHerstel] = useState<Record<string, HerstelType>>(() => opslag.herstel())
@@ -65,7 +41,7 @@ export default function App() {
     opslag.schermtijd(),
   )
   const [gewicht, setGewicht] = useState<Record<string, GewichtType>>(() => opslag.gewicht())
-  const [wachtend, setWachtend] = useState(() => aantalWachtend())
+  const [, setWachtend] = useState(() => aantalWachtend())
   const [syncBezig, setSyncBezig] = useState(false)
   const [syncFout, setSyncFout] = useState<string | undefined>()
   const [afgeleid, setAfgeleid] = useState(0) // triggert herlezen van signalen/overzichten
@@ -96,7 +72,6 @@ export default function App() {
         setHerstel(opslag.herstel())
         setSchermtijd(opslag.schermtijd())
         setGewicht(opslag.gewicht())
-        setMeppie(opslag.meppie())
       }
       setAfgeleid((n) => n + 1)
     } catch (e) {
@@ -120,19 +95,6 @@ export default function App() {
     }
   }, [synchroniseer])
 
-  function opslaan(notitie: Notitie) {
-    setNotities(bewaarNotitie(notitie))
-    setWachtend(aantalWachtend())
-    naar('logboek')
-    void synchroniseer()
-  }
-
-  function verwijder(id: string) {
-    setNotities(verwijderNotitie(id))
-    setWachtend(aantalWachtend())
-    naar('logboek')
-  }
-
   function taakToevoegen(tekst: string) {
     const nu = nuISO()
     setTaken(bewaarTaak({ id: nieuwId(), tekst, gemaakt: nu, klaar: false, bijgewerkt: nu }))
@@ -143,13 +105,6 @@ export default function App() {
   function taakAfvinken(taak: Taak, klaar: boolean) {
     const nu = nuISO()
     setTaken(bewaarTaak({ ...taak, klaar, klaarOp: klaar ? nu : undefined, bijgewerkt: nu }))
-    setWachtend(aantalWachtend())
-    void synchroniseer()
-  }
-
-  const [meppie, setMeppie] = useState(() => opslag.meppie())
-  function meppieMelden(m: MeppieMelding) {
-    setMeppie(bewaarMeppie(m))
     setWachtend(aantalWachtend())
     void synchroniseer()
   }
@@ -166,22 +121,8 @@ export default function App() {
     if (w.gewicht) setGewicht(bewaarGewicht(w.gewicht))
     if (w.schermtijd) setSchermtijd(bewaarSchermtijd(w.schermtijd))
     setWachtend(aantalWachtend())
-    setPaneel(null)
     void synchroniseer()
   }
-
-  // Eén woord over de koppeling, voor in de subtitel van het logboek.
-  const status = !opslag.instellingen().token
-    ? 'niet gekoppeld'
-    : syncBezig
-      ? 'synchroniseren…'
-      : wachtend > 0
-        ? `${wachtend} wacht${wachtend === 1 ? '' : 'en'}`
-        : syncFout
-          ? 'sync mislukt'
-          : 'gesynct'
-
-  const signalen = opslag.signalen()
 
   const model = bouwModel({
     brief: opslag.brief(),
@@ -196,79 +137,31 @@ export default function App() {
     notities,
     geldWeek: opslag.geldWeek(),
   })
-  const invullen = (i: InvulSoort) => setPaneel(i)
-  const nieuweNotitie = () => { setNieuweNotitieOpen(true); naar('logboek') }
-
-  const inhoud = (() => {
-    switch (scherm.p) {
-      case 'overzicht':
-        return <Overzicht key={afgeleid} m={model} onNaar={naar} onInvul={invullen} onTaakAfvinken={taakAfvinken} />
-      case 'logboek':
-        return (
-          <LogboekPagina
-            key={afgeleid}
-            m={model}
-            notities={notities}
-            signalen={signalen}
-            herstel={herstel}
-            overzichten={opslag.overzicht()}
-            gesteldeVragen={opslag.gesteldeVragen()}
-            vraag={opslag.vraag()}
-            status={status}
-            startMetNieuw={nieuweNotitieOpen}
-            onNieuwGestart={() => setNieuweNotitieOpen(false)}
-            onOpslaan={opslaan}
-            onVerwijder={verwijder}
-            onVraag={stelVraag}
-          />
-        )
-      case 'instellingen':
-        return (
-          <InstellingenPagina
-            vandaag={vandaagISO()}
-            syncBezig={syncBezig}
-            syncFout={syncFout}
-            onSync={() => void synchroniseer()}
-            onGewijzigd={() => {
-              setNotities(opslag.notities())
-              setTaken(opslag.taken())
-              setHerstel(opslag.herstel())
-              setSchermtijd(opslag.schermtijd())
-              setGewicht(opslag.gewicht())
-              void synchroniseer()
-            }}
-          />
-        )
-      default: {
-        const P = PAGINAS[scherm.p]
-        return P ? (
-          <P key={afgeleid} m={model} onNaar={naar} onInvul={invullen} onTaakAfvinken={taakAfvinken}
-            onTaakToevoegen={taakToevoegen} onTaakBewaar={taakBewaren} onNotitie={nieuweNotitie}
-            meppie={meppie} onMeppieMelding={meppieMelden} />
-        ) : null
-      }
-    }
-  })()
-
-  const openActies = model.rapportVanVandaag && model.rapport ? model.rapport.acties.length : 0
 
   return (
-    <Schil
-      actief={scherm.p}
-      onNaar={naar}
-      sync={status}
-      bijgewerkt={model.brief ? model.brief.gegenereerd_op.slice(11, 16) : null}
-      badges={{
-        overzicht: openActies ? { t: openActies, rood: true } : undefined,
-        taken: model.taken.gekozen.length ? { t: model.taken.gekozen.length } : undefined,
-        mail: model.rapport?.mail ? { t: model.rapport.mail.concepten } : undefined,
+    <Basis
+      key={afgeleid}
+      m={model}
+      taken={taken}
+      herstel={herstel}
+      gewicht={gewicht}
+      schermtijd={schermtijd}
+      syncFout={syncFout}
+      syncBezig={syncBezig}
+      gekoppeld={!!opslag.instellingen().token}
+      onSync={() => void synchroniseer()}
+      onGewijzigd={() => {
+        setNotities(opslag.notities())
+        setTaken(opslag.taken())
+        setHerstel(opslag.herstel())
+        setSchermtijd(opslag.schermtijd())
+        setGewicht(opslag.gewicht())
+        void synchroniseer()
       }}
-    >
-      {inhoud}
-      {paneel && (
-        <InvulPaneel soort={paneel} herstel={herstel} gewicht={gewicht} schermtijd={schermtijd}
-          onBewaar={invulBewaren} onDicht={() => setPaneel(null)} />
-      )}
-    </Schil>
+      onInvulBewaar={invulBewaren}
+      onAfvinken={taakAfvinken}
+      onToevoegen={taakToevoegen}
+      onTaakBewaar={taakBewaren}
+    />
   )
 }
