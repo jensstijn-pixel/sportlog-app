@@ -44,7 +44,9 @@ export default function App() {
   const [, setWachtend] = useState(() => aantalWachtend())
   const [syncBezig, setSyncBezig] = useState(false)
   const [syncFout, setSyncFout] = useState<string | undefined>()
-  const [afgeleid, setAfgeleid] = useState(0) // triggert herlezen van signalen/overzichten
+  // Na een sync opnieuw renderen, zodat het model de nieuwe brief/verrijking uit opslag leest. Bewust géén `key`
+  // op <Basis>: dat bouwde alles opnieuw op en sprong terug naar Vandaag met een dicht paneel (Jens, 29-11).
+  const [, setAfgeleid] = useState(0)
 
   const synchroniseer = useCallback(async () => {
     if (!opslag.instellingen().token) {
@@ -140,7 +142,6 @@ export default function App() {
 
   return (
     <Basis
-      key={afgeleid}
       m={model}
       taken={taken}
       herstel={herstel}
