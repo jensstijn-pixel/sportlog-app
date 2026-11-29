@@ -157,8 +157,8 @@ function Vandaag(p: BasisProps & { vandaagLijst: Taak[]; open: (x: Paneel) => vo
       <section className="b-taken">
         <div className="b-h"><h2>Taken</h2></div>
         {!p.vandaagLijst.length && <p className="b-leeg">Niets gepland voor vandaag.</p>}
-        {open.map((t) => <TaakRij key={t.id} taak={t} onAf={(k) => p.onAfvinken(t, k)} />)}
-        {af.map((t) => <TaakRij key={t.id} taak={t} onAf={(k) => p.onAfvinken(t, k)} />)}
+        {/* Tik op de rij opent de opties; afvinken alleen met het rondje of vegen (per ongeluk tikken zette taken terug, 29-11). */}
+        {[...open, ...af].map((t) => <TaakRij key={t.id} taak={t} onAf={(k) => p.onAfvinken(t, k)} onTik={() => p.open({ taak: t })} />)}
         {open.length > 0 && <p className="b-hint">Veeg naar rechts om af te vinken</p>}
       </section>
     </div>

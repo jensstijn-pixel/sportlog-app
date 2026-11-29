@@ -12,7 +12,7 @@ const stil = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Eén taak. Open taken veeg je naar rechts weg om ze af te vinken (de rij volgt je vinger;
  *  voorbij de drempel of met een snelle veeg is hij af). Op het rondje tikken werkt altijd.
- *  `onTik` is wat een tik op de rest van de rij doet (afvinken op Vandaag, opties op Taken). */
+ *  `onTik` is wat een tik op de rest van de rij doet (opties openen); zonder `onTik` vinkt de rij af. */
 export function TaakRij({
   taak, sub, onAf, onTik,
 }: {
