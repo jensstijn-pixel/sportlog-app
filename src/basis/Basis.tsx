@@ -103,7 +103,6 @@ export function Basis(p: BasisProps) {
         <Sheet titel="Instellingen" links="Klaar" vol onDicht={() => setPaneel(null)}>
           <div className="b-instellingen">
             <InstellingenPagina vandaag={vandaag} syncBezig={p.syncBezig} syncFout={p.syncFout} onSync={p.onSync} onGewijzigd={p.onGewijzigd} />
-            <SchermMaten />
           </div>
         </Sheet>
       )}
@@ -114,33 +113,6 @@ export function Basis(p: BasisProps) {
       )}
     </div>
   )
-}
-
-/** Tijdelijk (29 nov): schermmaten, om de te hoge tabbalk op de iPhone te kunnen verklaren. */
-function SchermMaten() {
-  const [t, setT] = useState('')
-  useEffect(() => {
-    const probe = document.createElement('div')
-    probe.style.cssText = 'position:fixed;top:0;left:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;visibility:hidden'
-    document.body.appendChild(probe)
-    const cs = getComputedStyle(probe)
-    const app = document.querySelector('.b-app')?.getBoundingClientRect()
-    const bar = document.querySelector('.b-tabbar')?.getBoundingClientRect()
-    const nav = navigator as Navigator & { standalone?: boolean }
-    setT([
-      `scherm ${screen.width}×${screen.height}`,
-      `inner ${innerWidth}×${innerHeight}`,
-      `visual ${Math.round(visualViewport?.height ?? 0)}`,
-      `client ${document.documentElement.clientHeight}`,
-      `safe ${cs.paddingTop}/${cs.paddingBottom}`,
-      `app ${Math.round(app?.top ?? -1)}–${Math.round(app?.bottom ?? -1)}`,
-      `bar-onder ${Math.round(bar?.bottom ?? -1)}`,
-      `standalone ${matchMedia('(display-mode: standalone)').matches ? 'ja' : 'nee'}/${nav.standalone ? 'ja' : 'nee'}`,
-      `gat ${getComputedStyle(document.documentElement).getPropertyValue('--b-gat') || '0'}`,
-    ].join(' · '))
-    probe.remove()
-  }, [])
-  return <p style={{ fontSize: 12, color: 'var(--b-ink2)', margin: '16px 4px 8px', lineHeight: 1.5 }}>{t}</p>
 }
 
 /* ───────────────────────── Vandaag ───────────────────────── */
