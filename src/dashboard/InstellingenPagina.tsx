@@ -147,6 +147,15 @@ export function InstellingenPagina({
           <Rij l="Token" w={<span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 13 }}>{kort}</span>} />
           <Rij l="Repo" w={`${huidig.owner}/${huidig.repo}`} />
           <button type="button" className="d-rij" onClick={() => setWijzig(true)}><span className="tekst" style={{ color: 'var(--blue)' }}>Wijzigen</span></button>
+          {/* Sinds 29 nov 2026: om Daily opnieuw op het beginscherm te zetten zonder een nieuw token te maken. */}
+          <button type="button" className="d-rij" onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(huidig.token)
+              setMelding({ tekst: 'Token gekopieerd. Plak hem in een notitie tot je hem terugzet, en wis die notitie daarna.', goed: true })
+            } catch {
+              setMelding({ tekst: 'Kopiëren lukte niet. Probeer het nog een keer.', goed: false })
+            }
+          }}><span className="tekst" style={{ color: 'var(--blue)' }}>Kopieer token</span></button>
         </div>
       ) : (
         <div className="d-tekstblok d-formulier" style={{ whiteSpace: 'normal', gridTemplateColumns: '1fr 1fr' }}>
