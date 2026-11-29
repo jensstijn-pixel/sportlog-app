@@ -85,6 +85,12 @@ button.b-leg:active { opacity: .55; }
 .b-leg small i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .b-leg b { display: block; font: 600 21px/1.2 var(--b-rond); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.b-inbox { margin: -6px 0 24px; }
+.b-inbox small { display: block; font-size: 13px; font-weight: 500; color: var(--b-ink2); margin-bottom: 8px; }
+.b-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.b-chip { display: inline-flex; align-items: center; gap: 7px; background: var(--b-kaart); border-radius: 99px; padding: 7px 13px; font-size: 15px; font-weight: 500; }
+.b-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--b-ring2); }
+
 /* ---------- kaart + knop ---------- */
 .b-knop { display: block; width: 100%; min-height: 52px; border-radius: 15px; background: var(--b-accent); color: var(--b-op-accent) !important;
   font-size: 17px; font-weight: 600; text-align: center !important; transition: transform 120ms var(--b-ease); margin: -4px 0 26px; }

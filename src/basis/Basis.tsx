@@ -121,6 +121,12 @@ function Vandaag(p: BasisProps & { vandaagLijst: Taak[]; open: (x: Paneel) => vo
   const vandaag = vandaagISO()
   const h = p.herstel[vandaag], g = p.gewicht[vandaag], s = p.schermtijd[gisterenISO()]
   const delen = [h, g, s].filter(Boolean).length
+  // Bestanden voor de inbox (zoals de checklist van het oude dashboard): kassarapport en uren van gisteren, op maandag
+  // het ABN-afschrift. "Klaar" = door de Mac verwerkt (model.ts, checklist). Bregje is elke dag open.
+  const bestanden = p.m.checklist.filter((c) => ['kassa', 'uren', 'abn'].includes(c.id))
+  const openBestanden = bestanden.filter((c) => !c.klaar)
+  const ochtendKlaar = delen + bestanden.length - openBestanden.length
+  const ochtendTotaal = 3 + bestanden.length
   const nScherm = netto(s)
   const open = p.vandaagLijst.filter((t) => !t.klaar)
   const af = p.vandaagLijst.filter((t) => t.klaar)
@@ -135,18 +141,27 @@ function Vandaag(p: BasisProps & { vandaagLijst: Taak[]; open: (x: Paneel) => vo
         <Melding {...p} />
       </header>
 
-      <Ringen ochtend={delen / 3} taken={p.vandaagLijst.length ? af.length / p.vandaagLijst.length : 1}>
+      <Ringen ochtend={ochtendKlaar / ochtendTotaal} taken={p.vandaagLijst.length ? af.length / p.vandaagLijst.length : 1}>
         <button type="button" className="b-leg" onClick={() => p.open('invullen')}>
           <small><i style={{ background: 'var(--b-ring2)' }} />Ochtend</small>
-          <b>{delen === 3 ? 'Ingevuld' : delen === 0 ? 'Nog open' : `${delen} van 3`}</b>
+          <b>{ochtendKlaar === ochtendTotaal ? 'Klaar' : `${ochtendKlaar} van ${ochtendTotaal}`}</b>
           <small>{delen ? ochtendWaardes || 'tik om te wijzigen' : 'herstel, gewicht, schermtijd'}</small>
         </button>
         <div className="b-leg">
           <small><i style={{ background: 'var(--b-accent)' }} />Taken</small>
           <b>{p.vandaagLijst.length ? `${af.length}/${p.vandaagLijst.length}` : '–'}</b>
-          <small>{!p.vandaagLijst.length ? 'niets gepland' : !open.length ? (delen === 3 ? 'Alles rond' : 'af, nu je ochtend nog') : `nog ${open.length} te gaan`}</small>
+          <small>{!p.vandaagLijst.length ? 'niets gepland' : !open.length ? (ochtendKlaar === ochtendTotaal ? 'Alles rond' : 'af, nu je ochtend nog') : `nog ${open.length} te gaan`}</small>
         </div>
       </Ringen>
+
+      {openBestanden.length > 0 && (
+        <div className="b-inbox">
+          <small>Nog in de inbox</small>
+          <div className="b-chips">
+            {openBestanden.map((c) => <span key={c.id} className="b-chip"><i />{c.id === 'abn' ? 'ABN-afschrift' : c.label}</span>)}
+          </div>
+        </div>
+      )}
 
       {delen < 3 && (
         <button type="button" className="b-knop" onClick={() => p.open('invullen')}>{delen === 0 ? 'Ochtend invullen' : 'Ochtend aanvullen'}</button>
