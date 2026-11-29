@@ -69,7 +69,6 @@ export function Basis(p: BasisProps) {
   }, [])
   const [tab, setTab] = useState<Tab>('vandaag')
   const [paneel, setPaneel] = useState<Paneel>(null)
-  const scroll = useRef<HTMLElement>(null)
   const vandaag = vandaagISO()
 
   // Taken van vandaag = gekozen voor vandaag (open) + wat vandaag is afgevinkt.
@@ -77,24 +76,24 @@ export function Basis(p: BasisProps) {
   const vandaagLijst = [...p.m.taken.gekozen.map((g) => g.taak), ...klaarVandaag]
 
   const naarTab = (t: Tab) => {
-    if (t === tab) scroll.current?.scrollTo({ top: 0, behavior: 'smooth' })
-    setTab(t)
+    if (t === tab) window.scrollTo({ top: 0, behavior: 'smooth' })
+    else { setTab(t); window.scrollTo(0, 0) }
   }
 
   return (
     <div className="b-app">
-      <main ref={scroll} className="b-scroll">
+      <main className="b-scroll">
         {tab === 'vandaag'
           ? <Vandaag {...p} vandaagLijst={vandaagLijst} open={setPaneel} />
           : <TakenTab {...p} vandaagLijst={vandaagLijst} open={setPaneel} />}
       </main>
-      <nav className="b-tabbar" aria-label="Tabs">
+      <div className="b-tabplek"><nav className="b-tabbar" aria-label="Tabs">
         {(['vandaag', 'taken'] as const).map((t) => (
           <button key={t} type="button" aria-selected={tab === t} onClick={() => naarTab(t)}>
             {ICOON[t]}{t === 'vandaag' ? 'Vandaag' : 'Taken'}
           </button>
         ))}
-      </nav>
+      </nav></div>
 
       {paneel === 'invullen' && (
         <Invullen herstel={p.herstel} gewicht={p.gewicht} schermtijd={p.schermtijd} onBewaar={p.onInvulBewaar} onDicht={() => setPaneel(null)} />

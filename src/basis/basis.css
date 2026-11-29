@@ -36,14 +36,13 @@ html:has(.b-app) body { background: #ffffff; overscroll-behavior: none; }
 :where(.b-app, .b-sheet) :where(p, h1, h2, h3) { margin: 0; }
 
 /* ---------- schil ---------- */
-/* Vast over het hele scherm (ook onder de home-balk): als beginscherm-app telt iOS die strook niet mee in 100dvh,
-   waardoor de tabbalk ~50pt te hoog zweefde (screenshot Jens 29-11). iOS 26 als beginscherm-app: de app begint bovenin
-   (onder de statusbalk) maar is maar `scherm − statusbalk` hoog, dus er blijft onderaan een gat. --b-gat (gezet in
-   Basis.tsx). Dat stuk tekent iOS niet (getest 29-11: alles daar wordt afgesneden), maar de home-balk valt er wél in.
-   Dus: bij een gat geen extra ruimte voor de home-balk (--b-onder = 0), zodat de tabbalk zo laag mogelijk staat. */
-.b-app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--b-bg); }
-.b-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: env(safe-area-inset-top, 0px) 0 calc(max(8px, var(--b-onder) - 8px) + 82px); }
+/* Opbouw zoals de personeelsapp: de pagina zelf scrolt en de tabbalk plakt onderaan (sticky).
+   Eerder was .b-app een vast vlak (100dvh, later position: fixed) met een eigen scrollgebied; daarmee maakt iOS 26
+   een beginscherm-app ±59pt te kort en wordt alles onderaan afgesneden (screenshots Jens 29-11). --b-gat (Basis.tsx)
+   blijft als vangnet: is er toch een gat, dan reserveert de balk geen ruimte voor de home-balk (--b-onder = 0). */
+html:has(.b-app), html:has(.b-app) body, html:has(.b-app) #root { height: auto; min-height: 100%; }
+.b-app { min-height: 100dvh; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow-x: clip; background: var(--b-bg); }
+.b-scroll { flex: 1; padding: env(safe-area-inset-top, 0px) 0 16px; }
 .b-pagina { padding: 20px 22px 0; }
 
 .b-kop { margin-bottom: 22px; }
@@ -129,9 +128,11 @@ button.b-kaart:active { transform: scale(.98); }
 .b-link { display: block; width: 100%; padding: 14px 0; color: var(--b-ink2); font-size: 15px; text-align: center; margin-bottom: 10px; }
 
 /* ---------- tabbalk: zwevende pil, het enige glas ---------- */
-.b-tabbar { position: absolute; left: 50%; bottom: max(8px, calc(var(--b-onder) - 8px)); transform: translateX(-50%); display: flex;
-  padding: 5px; gap: 2px; border-radius: 99px; background: var(--b-glas); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
-  box-shadow: 0 0 0 1px var(--b-glasrand), var(--b-glasschaduw); z-index: 5; }
+.b-tabplek { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: center;
+  padding: 8px 0 max(8px, calc(var(--b-onder) - 8px)); pointer-events: none; }
+.b-tabbar { display: flex; padding: 5px; gap: 2px; border-radius: 99px; pointer-events: auto;
+  background: var(--b-glas); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: 0 0 0 1px var(--b-glasrand), var(--b-glasschaduw); }
 .b-tabbar button { width: 104px; min-height: 52px; border-radius: 99px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--b-ink2); }
 .b-tabbar svg { width: 24px; height: 24px; }
