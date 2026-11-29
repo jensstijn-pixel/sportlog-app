@@ -45,7 +45,7 @@ const ICOON = {
 
 /** iOS 26-fout als beginscherm-app: de webview begint bovenin (safe-area boven > 0) maar is maar
  *  `scherm − safe-area boven` hoog, dus onderaan blijft een gat ter grootte van de statusbalk.
- *  We meten dat gat en zetten het in --b-gat; basis.css rekt de app en de panelen dat stuk omlaag. */
+ *  Dat stuk tekent iOS niet; basis.css laat dan de extra ruimte voor de home-balk weg (class b-gat op <html>). */
 function meetGat() {
   const probe = document.createElement('div')
   probe.style.cssText = 'position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);visibility:hidden'
@@ -56,6 +56,7 @@ function meetGat() {
   const tekort = screen.height - window.innerHeight // Daily draait alleen staand (manifest)
   const gat = staand && boven > 0 && Math.abs(tekort - boven) <= 2 ? boven : 0
   document.documentElement.style.setProperty('--b-gat', `${gat}px`)
+  document.documentElement.classList.toggle('b-gat', gat > 0)
   return gat
 }
 

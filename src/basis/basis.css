@@ -10,7 +10,9 @@
   --b-rond: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --b-ease: cubic-bezier(.23, 1, .32, 1);
   --b-ease-sheet: cubic-bezier(.32, .72, 0, 1);
+  --b-onder: env(safe-area-inset-bottom, 0px);
 }
+html.b-gat .b-app, html.b-gat .b-sheet, html.b-gat .b-dim { --b-onder: 0px; }
 @media (prefers-color-scheme: dark) {
   .b-app, .b-sheet, .b-dim {
     --b-bg: #000000; --b-ink: #f5f5f7; --b-ink2: #9d9da4; --b-ink3: #4a4a4f; --b-kaart: #17171a; --b-veld: #2a2a2e;
@@ -37,10 +39,11 @@ html:has(.b-app) body { background: #ffffff; overscroll-behavior: none; }
 /* Vast over het hele scherm (ook onder de home-balk): als beginscherm-app telt iOS die strook niet mee in 100dvh,
    waardoor de tabbalk ~50pt te hoog zweefde (screenshot Jens 29-11). iOS 26 als beginscherm-app: de app begint bovenin
    (onder de statusbalk) maar is maar `scherm − statusbalk` hoog, dus er blijft onderaan een gat. --b-gat (gezet in
-   Basis.tsx) rekt de app en de panelen dat stuk omlaag; op toestellen zonder die fout is hij 0. */
-.b-app { position: fixed; inset: 0 0 calc(-1 * var(--b-gat, 0px)) 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--b-bg); }
+   Basis.tsx). Dat stuk tekent iOS niet (getest 29-11: alles daar wordt afgesneden), maar de home-balk valt er wél in.
+   Dus: bij een gat geen extra ruimte voor de home-balk (--b-onder = 0), zodat de tabbalk zo laag mogelijk staat. */
+.b-app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--b-bg); }
 .b-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: env(safe-area-inset-top, 0px) 0 calc(max(12px, env(safe-area-inset-bottom, 0px) - 8px) + 82px); }
+  padding: env(safe-area-inset-top, 0px) 0 calc(max(8px, var(--b-onder) - 8px) + 82px); }
 .b-pagina { padding: 20px 22px 0; }
 
 .b-kop { margin-bottom: 22px; }
@@ -126,7 +129,7 @@ button.b-kaart:active { transform: scale(.98); }
 .b-link { display: block; width: 100%; padding: 14px 0; color: var(--b-ink2); font-size: 15px; text-align: center; margin-bottom: 10px; }
 
 /* ---------- tabbalk: zwevende pil, het enige glas ---------- */
-.b-tabbar { position: absolute; left: 50%; bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 8px)); transform: translateX(-50%); display: flex;
+.b-tabbar { position: absolute; left: 50%; bottom: max(8px, calc(var(--b-onder) - 8px)); transform: translateX(-50%); display: flex;
   padding: 5px; gap: 2px; border-radius: 99px; background: var(--b-glas); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
   box-shadow: 0 0 0 1px var(--b-glasrand), var(--b-glasschaduw); z-index: 5; }
 .b-tabbar button { width: 104px; min-height: 52px; border-radius: 99px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -135,9 +138,9 @@ button.b-kaart:active { transform: scale(.98); }
 .b-tabbar button[aria-selected="true"] { color: var(--b-accent); background: color-mix(in srgb, var(--b-ink) 8%, transparent); }
 
 /* ---------- sheet ---------- */
-.b-dim { position: fixed; inset: 0 0 calc(-1 * var(--b-gat, 0px)) 0; background: rgba(0, 0, 0, .4); opacity: 0; transition: opacity 280ms var(--b-ease); z-index: 40; }
+.b-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); opacity: 0; transition: opacity 280ms var(--b-ease); z-index: 40; }
 .b-dim.open { opacity: 1; }
-.b-sheet { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--b-gat, 0px)); max-width: 480px; margin: 0 auto; z-index: 41; background: var(--b-s-bg); border-radius: 18px 18px 0 0;
+.b-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; z-index: 41; background: var(--b-s-bg); border-radius: 18px 18px 0 0;
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 14px); display: flex; flex-direction: column;
   transform: translateY(106%); transition: transform 380ms var(--b-ease-sheet); }
 .b-sheet.open { transform: translateY(0); }
@@ -150,7 +153,7 @@ button.b-kaart:active { transform: scale(.98); }
 .b-sheetkop button, .b-sheetkop .leeg { min-height: 44px; min-width: 84px; color: var(--b-accent); font-size: 17px; }
 .b-sheetkop button.vet { font-weight: 600; text-align: right; }
 .b-sheetkop button:disabled { color: var(--b-ink3); cursor: default; }
-.b-sheetinhoud { overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
+.b-sheetinhoud { overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(28px + var(--b-onder)); }
 .b-sectie { font-size: 20px; font-weight: 700; letter-spacing: -.015em; margin: 28px 0 4px; }
 .b-sectie:first-child { margin-top: 4px; }
 .b-veld, .b-rij { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; width: 100%; text-align: left; }
