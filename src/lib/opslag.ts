@@ -1,4 +1,4 @@
-import type { Dagbrief, Dataset, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
+import type { ClipStatus, ClipWeek, Dagbrief, Dataset, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
 import type { Bregje, GeldWeek, MeppieMelding, Rapport } from '../dashboard/typen'
 
 /** localStorage is de bron van waarheid op de telefoon: de app werkt volledig
@@ -32,6 +32,9 @@ const K = {
   meppieWachtrij: 'sportlog.meppieWachtrij',
   geldWeek: 'sportlog.geldWeek',
   laatsteSync: 'sportlog.laatsteSync',
+  clipsWeek: 'sportlog.clipsWeek',
+  clipsStatus: 'sportlog.clipsStatus',
+  clipsWachtrij: 'sportlog.clipsWachtrij',
 }
 
 export interface Instellingen {
@@ -158,6 +161,33 @@ export const opslag = {
   /** Wanneer de laatste sync klaar was en of er iets misging (voor Instellingen). */
   laatsteSync: () => lees<{ op: string; fout?: string } | null>(K.laatsteSync, null),
   zetLaatsteSync: (s: { op: string; fout?: string }) => schrijf(K.laatsteSync, s),
+
+  /** Het clipschema van de week (clips/week.json, sinds 30 nov 2026). */
+  clipsWeek: () => lees<ClipWeek | null>(K.clipsWeek, null),
+  zetClipsWeek: (w: ClipWeek) => schrijf(K.clipsWeek, w),
+  /** Vinkjes per moment-id; de wachtrij houdt bij welke ids nog naar clips/status.json moeten. */
+  clipsStatus: () => lees<Record<string, ClipStatus>>(K.clipsStatus, {}),
+  zetClipsStatus: (s: Record<string, ClipStatus>) => schrijf(K.clipsStatus, s),
+  clipsWachtrij: () => lees<string[]>(K.clipsWachtrij, []),
+  zetClipsWachtrij: (ids: string[]) => schrijf(K.clipsWachtrij, ids),
+}
+
+/** Vinkjes van één clipmoment bewaren en in de wachtrij zetten. */
+export function bewaarClipStatus(id: string, st: ClipStatus): Record<string, ClipStatus> {
+  const alles = { ...opslag.clipsStatus(), [id]: st }
+  opslag.zetClipsStatus(alles)
+  opslag.zetClipsWachtrij([...new Set([...opslag.clipsWachtrij(), id])])
+  return alles
+}
+
+/** Twee statusverzamelingen samenvoegen: per id wint de nieuwste `bijgewerkt`. */
+export function mergeClipStatus(a: Record<string, ClipStatus>, b: Record<string, ClipStatus>): Record<string, ClipStatus> {
+  const uit = { ...a }
+  for (const [id, st] of Object.entries(b)) {
+    if (!st) continue
+    if (!uit[id] || (st.bijgewerkt ?? '') > (uit[id].bijgewerkt ?? '')) uit[id] = st
+  }
+  return uit
 }
 
 /** Een Meppie-melding bewaren en in de wachtrij zetten. */

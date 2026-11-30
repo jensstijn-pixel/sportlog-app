@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Gewicht as GewichtType, Herstel as HerstelType, Notitie, Schermtijd as SchermtijdType, Taak } from './types'
-import { bewaarGewicht, bewaarHerstel, bewaarSchermtijd, bewaarTaak, nieuwId, opslag } from './lib/opslag'
+import type { ClipStatus, Gewicht as GewichtType, Herstel as HerstelType, Notitie, Schermtijd as SchermtijdType, Taak } from './types'
+import { bewaarClipStatus, bewaarGewicht, bewaarHerstel, bewaarSchermtijd, bewaarTaak, nieuwId, opslag } from './lib/opslag'
 import {
   haalBijVanRepo,
   haalTerug,
@@ -11,6 +11,7 @@ import {
   syncTaken,
   syncWachtrij,
   syncMeppie,
+  syncClipsStatus,
 } from './lib/github'
 import { nuISO } from './lib/datum'
 import { bouwModel } from './dashboard/model'
@@ -29,7 +30,8 @@ function aantalWachtend(): number {
     opslag.schermtijdWachtrij().length +
     opslag.gewichtWachtrij().length +
     opslag.postenWachtrij().length +
-    opslag.meppieWachtrij().length
+    opslag.meppieWachtrij().length +
+    opslag.clipsWachtrij().length
   )
 }
 
@@ -41,6 +43,7 @@ export default function App() {
     opslag.schermtijd(),
   )
   const [gewicht, setGewicht] = useState<Record<string, GewichtType>>(() => opslag.gewicht())
+  const [clipsStatus, setClipsStatus] = useState<Record<string, ClipStatus>>(() => opslag.clipsStatus())
   const [, setWachtend] = useState(() => aantalWachtend())
   const [syncBezig, setSyncBezig] = useState(false)
   const [syncFout, setSyncFout] = useState<string | undefined>()
@@ -62,6 +65,7 @@ export default function App() {
       await syncGewicht(),
       await syncPosten(),
       await syncMeppie(),
+      await syncClipsStatus(),
     ]
     setWachtend(aantalWachtend())
     let fout = uitkomsten.find((r) => r.fout)?.fout
@@ -75,6 +79,7 @@ export default function App() {
         setSchermtijd(opslag.schermtijd())
         setGewicht(opslag.gewicht())
       }
+      setClipsStatus(opslag.clipsStatus())
       setAfgeleid((n) => n + 1)
     } catch (e) {
       // Terughalen is bijvangst: een mislukking mag het opslaan niet raken, maar je moet hem wel zien.
@@ -126,6 +131,12 @@ export default function App() {
     void synchroniseer()
   }
 
+  function clipVinken(id: string, st: Omit<ClipStatus, 'bijgewerkt'>) {
+    setClipsStatus(bewaarClipStatus(id, { ...st, bijgewerkt: nuISO() }))
+    setWachtend(aantalWachtend())
+    void synchroniseer()
+  }
+
   const model = bouwModel({
     brief: opslag.brief(),
     herstel,
@@ -163,6 +174,9 @@ export default function App() {
       onAfvinken={taakAfvinken}
       onToevoegen={taakToevoegen}
       onTaakBewaar={taakBewaren}
+      clipsWeek={opslag.clipsWeek()}
+      clipsStatus={clipsStatus}
+      onClipVinken={clipVinken}
     />
   )
 }
