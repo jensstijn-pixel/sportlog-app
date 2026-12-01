@@ -1,7 +1,7 @@
-import type { ClipStatus, ClipWeek, Dagbrief, Dataset, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
+import type { Dagbrief, Dataset, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
 import { nuISO, weekJaar, weeknummer } from './datum'
 import type { Bregje, GeldWeek, MeppieMelding, Rapport } from '../dashboard/typen'
-import { mergeClipStatus, opslag, type Instellingen } from './opslag'
+import { opslag, type Instellingen } from './opslag'
 
 /** Dunne laag over de GitHub Contents API. De privé data-repo is puur transport
  *  tussen telefoon en Mac: de app schrijft notities, de Mac schrijft signalen,
@@ -345,7 +345,7 @@ export async function haalTerug(): Promise<void> {
   const nu = new Date()
   const sleutel = `${weekJaar(nu)}-${String(weeknummer(nu)).padStart(2, '0')}`
 
-  const [signalen, overzicht, vraag, verrijking, dataset, duiding, brief, bregje, rapport, geldWeek, clipsWeek, clipsStatus] = await Promise.all([
+  const [signalen, overzicht, vraag, verrijking, dataset, duiding, brief, bregje, rapport, geldWeek] = await Promise.all([
     leesJson<Record<string, Signaal>>(inst, 'signalen/laatste.json').catch(() => null),
     leesJson<Weekoverzicht>(inst, `overzicht/week-${sleutel}.json`).catch(() => null),
     leesJson<OpenVraag>(inst, 'vraag/open.json').catch(() => null),
@@ -356,8 +356,6 @@ export async function haalTerug(): Promise<void> {
     leesJson<Bregje>(inst, 'bregje/vandaag.json').catch(() => null),
     leesJson<Rapport>(inst, 'rapport/vandaag.json').catch(() => null),
     leesJson<GeldWeek>(inst, 'geld/week.json').catch(() => null),
-    leesJson<ClipWeek>(inst, 'clips/week.json').catch(() => null),
-    leesJson<Record<string, ClipStatus>>(inst, 'clips/status.json').catch(() => null),
   ])
 
   if (signalen) opslag.zetSignalen(signalen)
@@ -369,14 +367,6 @@ export async function haalTerug(): Promise<void> {
   if (bregje) opslag.zetBregje(bregje)
   if (rapport) opslag.zetRapport(rapport)
   if (geldWeek) opslag.zetGeldWeek(geldWeek)
-  if (clipsWeek && Array.isArray(clipsWeek.momenten)) opslag.zetClipsWeek(clipsWeek)
-  // Vinkjes van het andere toestel: per id wint de nieuwste; wat hier nog in de wachtrij staat blijft van hier.
-  if (clipsStatus) {
-    const wacht = new Set(opslag.clipsWachtrij())
-    const lokaal = opslag.clipsStatus()
-    const extern = Object.fromEntries(Object.entries(clipsStatus).filter(([id]) => !wacht.has(id)))
-    opslag.zetClipsStatus(mergeClipStatus(lokaal, extern))
-  }
   opslag.zetVraag(vraag)
 }
 
@@ -638,24 +628,4 @@ export async function syncMeppie(): Promise<SyncResultaat> {
     }
   }
   return { verzonden, wachtend: opslag.meppieWachtrij().length, fout: restfout }
-}
-
-/** Clipvinkjes naar clips/status.json (sinds 30 nov 2026). Eén bestand voor alle momenten:
- *  eerst de repo-versie lezen, per id de nieuwste `bijgewerkt` laten winnen, dan terugschrijven. */
-export async function syncClipsStatus(): Promise<SyncResultaat> {
-  const inst = opslag.instellingen()
-  const wachtrij = opslag.clipsWachtrij()
-  if (!inst.token) return { verzonden: 0, wachtend: wachtrij.length, fout: 'Nog niet gekoppeld.' }
-  if (!wachtrij.length) return { verzonden: 0, wachtend: 0 }
-  if (!navigator.onLine) return { verzonden: 0, wachtend: wachtrij.length, fout: 'Offline.' }
-  try {
-    const extern = (await leesJson<Record<string, ClipStatus>>(inst, 'clips/status.json')) ?? {}
-    const samen = mergeClipStatus(extern, opslag.clipsStatus())
-    await schrijfBestand(inst, 'clips/status.json', JSON.stringify(samen, null, 2) + '\n', `Clips: ${wachtrij.length} moment(en) bijgewerkt`)
-    opslag.zetClipsStatus(samen)
-    opslag.zetClipsWachtrij(opslag.clipsWachtrij().filter((id) => !wachtrij.includes(id)))
-    return { verzonden: wachtrij.length, wachtend: opslag.clipsWachtrij().length }
-  } catch (e) {
-    return { verzonden: 0, wachtend: wachtrij.length, fout: e instanceof Error ? e.message : 'Onbekende fout.' }
-  }
 }

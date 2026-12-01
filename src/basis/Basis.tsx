@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ClipMoment, ClipStatus, ClipWeek, Gewicht, Herstel, Schermtijd, Taak } from '../types'
+import type { Gewicht, Herstel, Schermtijd, Taak } from '../types'
 import { gisterenISO, nuISO, vandaagISO } from '../lib/datum'
 import { langeDag, korteDag, parseTraining, type Model } from '../dashboard/model'
 import { InstellingenPagina } from '../dashboard/InstellingenPagina'
@@ -7,16 +7,15 @@ import '../dashboard/dashboard.css'
 import { Sheet, useSluit } from './Sheet'
 import { Invullen } from './Invullen'
 import { TaakRij } from './TaakRij'
-import { ClipSheet, ClipsTab, heeftClips, type ClipVink } from './Clips'
 import './basis.css'
 
-/** Daily, basisversie (sinds 29 nov 2026). Twee tabs: Vandaag en Taken; sinds 30 nov een derde, Clips,
- *  alleen als /clipweek een schema met momenten van vandaag of later heeft geschreven.
+/** Daily, basisversie (sinds 29 nov 2026). Twee tabs: Vandaag en Taken (tab Clips van 30 nov
+ *  weer weg op 1 dec: gestopt met clippen).
  *  Vandaag: ringen (ochtend + taken), training van vandaag, taken om weg te vegen. Meer komt er pas bij
  *  als Jens het mist (zie HISTORY.md, 29-11). */
 
-type Tab = 'vandaag' | 'taken' | 'clips'
-type Paneel = 'invullen' | 'training' | 'instellingen' | { taak: Taak } | { clip: ClipMoment } | null
+type Tab = 'vandaag' | 'taken'
+type Paneel = 'invullen' | 'training' | 'instellingen' | { taak: Taak } | null
 
 export interface BasisProps {
   m: Model
@@ -33,9 +32,6 @@ export interface BasisProps {
   onAfvinken: (t: Taak, klaar: boolean) => void
   onToevoegen: (tekst: string) => void
   onTaakBewaar: (t: Taak) => void
-  clipsWeek: ClipWeek | null
-  clipsStatus: Record<string, ClipStatus>
-  onClipVinken: (id: string, v: ClipVink) => void
 }
 
 const kg1 = (n: number) => n.toFixed(1).replace('.', ',')
@@ -45,7 +41,6 @@ const netto = (s?: Schermtijd) => (s?.totaalMinuten == null ? null : Math.max(0,
 const ICOON = {
   vandaag: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></svg>,
   taken: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6" /><path d="M8.2 12.4l2.6 2.6 5-5.4" /></svg>,
-  clips: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.4" y="4.4" width="17.2" height="15.2" rx="3.6" /><path d="M10.2 9.2v5.6l4.8-2.8z" fill="currentColor" stroke="none" /></svg>,
   chev: <svg className="b-chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" /></svg>,
 }
 
@@ -81,10 +76,9 @@ export function Basis(p: BasisProps) {
   const klaarVandaag = p.taken.filter((t) => t.klaar && !t.verwijderd && (t.klaarOp ?? '').startsWith(vandaag))
   const vandaagLijst = [...p.m.taken.gekozen.map((g) => g.taak), ...klaarVandaag]
 
-  const clipsTab = heeftClips(p.clipsWeek)
-  const tabs: Tab[] = clipsTab ? ['vandaag', 'taken', 'clips'] : ['vandaag', 'taken']
-  const actief: Tab = tab === 'clips' && !clipsTab ? 'vandaag' : tab
-  const LABEL: Record<Tab, string> = { vandaag: 'Vandaag', taken: 'Taken', clips: 'Clips' }
+  const tabs: Tab[] = ['vandaag', 'taken']
+  const actief: Tab = tab
+  const LABEL: Record<Tab, string> = { vandaag: 'Vandaag', taken: 'Taken' }
 
   const naarTab = (t: Tab) => {
     if (t === actief) window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -96,7 +90,6 @@ export function Basis(p: BasisProps) {
       <main className="b-scroll">
         {actief === 'vandaag' && <Vandaag {...p} vandaagLijst={vandaagLijst} open={setPaneel} />}
         {actief === 'taken' && <TakenTab {...p} vandaagLijst={vandaagLijst} open={setPaneel} />}
-        {actief === 'clips' && <ClipsTab week={p.clipsWeek} status={p.clipsStatus} onOpen={(clip) => setPaneel({ clip })} />}
       </main>
       <div className="b-tabplek"><nav className="b-tabbar" aria-label="Tabs">
         {tabs.map((t) => (
@@ -116,9 +109,6 @@ export function Basis(p: BasisProps) {
             <InstellingenPagina vandaag={vandaag} syncBezig={p.syncBezig} syncFout={p.syncFout} onSync={p.onSync} onGewijzigd={p.onGewijzigd} />
           </div>
         </Sheet>
-      )}
-      {paneel && typeof paneel === 'object' && 'clip' in paneel && (
-        <ClipSheet m={paneel.clip} status={p.clipsStatus} onVink={p.onClipVinken} onDicht={() => setPaneel(null)} />
       )}
       {paneel && typeof paneel === 'object' && 'taak' in paneel && (
         <Sheet titel="Taak" onDicht={() => setPaneel(null)}>
