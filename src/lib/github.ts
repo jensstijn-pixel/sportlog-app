@@ -1,4 +1,4 @@
-import type { Dagbrief, Dataset, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
+import type { Dagbrief, Dataset, EtenWeek, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
 import { nuISO, weekJaar, weeknummer } from './datum'
 import type { Bregje, GeldWeek, MeppieMelding, Rapport } from '../dashboard/typen'
 import { opslag, type Instellingen } from './opslag'
@@ -345,7 +345,7 @@ export async function haalTerug(): Promise<void> {
   const nu = new Date()
   const sleutel = `${weekJaar(nu)}-${String(weeknummer(nu)).padStart(2, '0')}`
 
-  const [signalen, overzicht, vraag, verrijking, dataset, duiding, brief, bregje, rapport, geldWeek] = await Promise.all([
+  const [signalen, overzicht, vraag, verrijking, dataset, duiding, brief, bregje, rapport, geldWeek, eten] = await Promise.all([
     leesJson<Record<string, Signaal>>(inst, 'signalen/laatste.json').catch(() => null),
     leesJson<Weekoverzicht>(inst, `overzicht/week-${sleutel}.json`).catch(() => null),
     leesJson<OpenVraag>(inst, 'vraag/open.json').catch(() => null),
@@ -356,6 +356,7 @@ export async function haalTerug(): Promise<void> {
     leesJson<Bregje>(inst, 'bregje/vandaag.json').catch(() => null),
     leesJson<Rapport>(inst, 'rapport/vandaag.json').catch(() => null),
     leesJson<GeldWeek>(inst, 'geld/week.json').catch(() => null),
+    leesJson<EtenWeek>(inst, 'voeding/week.json').catch(() => null),
   ])
 
   if (signalen) opslag.zetSignalen(signalen)
@@ -367,6 +368,7 @@ export async function haalTerug(): Promise<void> {
   if (bregje) opslag.zetBregje(bregje)
   if (rapport) opslag.zetRapport(rapport)
   if (geldWeek) opslag.zetGeldWeek(geldWeek)
+  if (eten && Array.isArray(eten.dagen)) opslag.zetEten(eten)
   opslag.zetVraag(vraag)
 }
 

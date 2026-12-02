@@ -163,6 +163,7 @@ export default function App() {
       onAfvinken={taakAfvinken}
       onToevoegen={taakToevoegen}
       onTaakBewaar={taakBewaren}
+      eten={opslag.eten()}
     />
   )
 }

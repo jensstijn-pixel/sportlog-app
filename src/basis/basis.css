@@ -147,6 +147,7 @@ button.b-kaart:active { transform: scale(.98); }
 .b-tabbar button { width: 104px; min-height: 52px; border-radius: 99px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--b-ink2); }
 .b-tabbar svg { width: 24px; height: 24px; }
+.b-tabbar:has(button:nth-child(3)) button { width: 96px; }
 .b-tabbar button[aria-selected="true"] { color: var(--b-accent); background: color-mix(in srgb, var(--b-ink) 8%, transparent); }
 
 /* ---------- sheet ---------- */
@@ -213,3 +214,14 @@ button.b-kaart:active { transform: scale(.98); }
 
 /* ---------- tabbalk ---------- */
 .b-tabbar button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+
+/* Eten (sinds 2 dec 2026) */
+.b-eten { margin-bottom: 30px; }
+.b-eten .b-rij { align-items: center; }
+.b-eten .b-rij .tekst small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-etenlijst .b-rij { align-items: flex-start; }
+.b-etenlijst .b-rij .b-chev { align-self: center; }
+.b-etenlijst .tijd { width: 50px; flex: none; padding-top: 1px; color: var(--b-ink2); font: 600 15px/1.3 var(--b-rond); font-variant-numeric: tabular-nums; }
+.b-etenlijst .b-rij .tekst small { white-space: normal; }
+.b-regels { margin: 0; padding-left: 18px; list-style: disc; color: var(--b-ink2); font-size: 15px; }
+.b-regels li + li { margin-top: 6px; }

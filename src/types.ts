@@ -365,3 +365,49 @@ export interface Dagbrief {
   /** Sinds 11 nov 2026: stagnatie (voor de training van vandaag of de volgende) en pijnmeldingen. */
   trainingSignalen?: { soort: 'stagnatie' | 'pijn'; oefening: string | null; tekst: string }[]
 }
+
+/* ── Eten (sinds 2 dec 2026): dagsjablonen van de Mac (Bregje-Voeding/scripts/sjabloon.py) ── */
+
+export interface EtenItem {
+  /** "08:00"; null = wanneer het uitkomt (eiwitreep). */
+  tijd: string | null
+  /** ontbijt | koek | lunch_thuis | reep | kwark | thuis | werk */
+  soort: string
+  wat: string
+  omschrijving: string
+  kcal: number
+  eiwit: number | null
+  /** Alleen bij soort 'werk': het nummer van de voorgestelde werkmaaltijd. */
+  voorstel?: string
+}
+
+export interface EtenDag {
+  datum: string
+  dag: string
+  dagtype: 'avond' | 'mep_avond' | 'dag' | 'vrij'
+  label: string
+  dienst: string | null
+  roosterBekend: boolean
+  items: EtenItem[]
+  kcal: number
+  eiwit: number
+  eiwitPlusAvondeten: boolean
+}
+
+export interface Werkmaaltijd {
+  naam: string
+  onderdelen: string[]
+  kcal: number
+  eiwit: number
+}
+
+export interface EtenWeek {
+  gemaakt: string
+  datum: string
+  agendaVers: boolean
+  regels: string[]
+  maaltijden: Record<string, Werkmaaltijd>
+  rotatie: string[]
+  dagen: EtenDag[]
+  boodschappen: { week: string; vanaf: string; items: { product: string; aantal: string }[]; noot: string } | null
+}

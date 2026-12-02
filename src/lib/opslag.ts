@@ -1,4 +1,4 @@
-import type { Dagbrief, Dataset, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
+import type { Dagbrief, Dataset, EtenWeek, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
 import type { Bregje, GeldWeek, MeppieMelding, Rapport } from '../dashboard/typen'
 
 /** localStorage is de bron van waarheid op de telefoon: de app werkt volledig
@@ -32,6 +32,7 @@ const K = {
   meppieWachtrij: 'sportlog.meppieWachtrij',
   geldWeek: 'sportlog.geldWeek',
   laatsteSync: 'sportlog.laatsteSync',
+  eten: 'sportlog.eten',
 }
 
 export interface Instellingen {
@@ -158,6 +159,10 @@ export const opslag = {
   /** Wanneer de laatste sync klaar was en of er iets misging (voor Instellingen). */
   laatsteSync: () => lees<{ op: string; fout?: string } | null>(K.laatsteSync, null),
   zetLaatsteSync: (s: { op: string; fout?: string }) => schrijf(K.laatsteSync, s),
+
+  /** Eetsjablonen van vandaag en de komende dagen (voeding/week.json, sinds 2 dec 2026). */
+  eten: () => lees<EtenWeek | null>(K.eten, null),
+  zetEten: (w: EtenWeek) => schrijf(K.eten, w),
 
 }
 
