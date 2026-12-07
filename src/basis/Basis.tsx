@@ -8,15 +8,17 @@ import { Sheet, useSluit } from './Sheet'
 import { Invullen } from './Invullen'
 import { TaakRij } from './TaakRij'
 import { EtenTab } from './Eten'
+import { NachtKaart, NachtSheet } from './Nacht'
 import './basis.css'
 
 /** Daily, basisversie (sinds 29 nov 2026). Tabs: Vandaag, Eten (sinds 2 dec: dagsjabloon van de Mac) en Taken
  *  (tab Clips van 30 nov weer weg op 1 dec: gestopt met clippen).
- *  Vandaag: ringen (ochtend + taken), training van vandaag, taken om weg te vegen. Meer komt er pas bij
+ *  Vandaag: ringen (ochtend + taken), Vannacht (sinds 7 dec uit de Oura API, niet meer invullen), training van
+ *  vandaag, taken om weg te vegen. Meer komt er pas bij
  *  als Jens het mist (zie HISTORY.md, 29-11). */
 
 type Tab = 'vandaag' | 'eten' | 'taken'
-type Paneel = 'invullen' | 'training' | 'instellingen' | { taak: Taak } | null
+type Paneel = 'invullen' | 'training' | 'nacht' | 'instellingen' | { taak: Taak } | null
 
 export interface BasisProps {
   m: Model
@@ -104,8 +106,9 @@ export function Basis(p: BasisProps) {
       </nav></div>
 
       {paneel === 'invullen' && (
-        <Invullen herstel={p.herstel} gewicht={p.gewicht} schermtijd={p.schermtijd} onBewaar={p.onInvulBewaar} onDicht={() => setPaneel(null)} />
+        <Invullen gewicht={p.gewicht} schermtijd={p.schermtijd} onBewaar={p.onInvulBewaar} onDicht={() => setPaneel(null)} />
       )}
+      {paneel === 'nacht' && <NachtSheet ds={p.m.dataset} onDicht={() => setPaneel(null)} />}
       {paneel === 'training' && <TrainingSheet m={p.m} onDicht={() => setPaneel(null)} />}
       {paneel === 'instellingen' && (
         <Sheet titel="Instellingen" links="Klaar" vol onDicht={() => setPaneel(null)}>
@@ -127,19 +130,20 @@ export function Basis(p: BasisProps) {
 
 function Vandaag(p: BasisProps & { vandaagLijst: Taak[]; open: (x: Paneel) => void }) {
   const vandaag = vandaagISO()
-  const h = p.herstel[vandaag], g = p.gewicht[vandaag], s = p.schermtijd[gisterenISO()]
-  const delen = [h, g, s].filter(Boolean).length
+  // Herstel telt sinds 7 dec niet meer mee: dat komt uit de Oura API (kaart Vannacht), Jens vult het niet in.
+  const g = p.gewicht[vandaag], s = p.schermtijd[gisterenISO()]
+  const delen = [g, s].filter(Boolean).length
   // Bestanden voor de inbox (zoals de checklist van het oude dashboard): kassarapport en uren van gisteren, op maandag
   // het ABN-afschrift. "Klaar" = door de Mac verwerkt (model.ts, checklist). Bregje is elke dag open.
   const bestanden = p.m.checklist.filter((c) => ['kassa', 'uren', 'abn'].includes(c.id))
   const openBestanden = bestanden.filter((c) => !c.klaar)
   const ochtendKlaar = delen + bestanden.length - openBestanden.length
-  const ochtendTotaal = 3 + bestanden.length
+  const ochtendTotaal = 2 + bestanden.length
   const nScherm = netto(s)
   const open = p.vandaagLijst.filter((t) => !t.klaar)
   const af = p.vandaagLijst.filter((t) => t.klaar)
 
-  const ochtendWaardes = [h?.hrv != null ? `HRV ${h.hrv}` : null, g ? `${kg1(g.kg)} kg` : null, nScherm != null ? hm(nScherm) : null].filter(Boolean).join(' · ')
+  const ochtendWaardes = [g ? `${kg1(g.kg)} kg` : null, nScherm != null ? hm(nScherm) : null].filter(Boolean).join(' · ')
 
   return (
     <div className="b-pagina">
@@ -153,7 +157,7 @@ function Vandaag(p: BasisProps & { vandaagLijst: Taak[]; open: (x: Paneel) => vo
         <button type="button" className="b-leg" onClick={() => p.open('invullen')}>
           <small><i style={{ background: 'var(--b-ring2)' }} />Ochtend</small>
           <b>{ochtendKlaar === ochtendTotaal ? 'Klaar' : `${ochtendKlaar} van ${ochtendTotaal}`}</b>
-          <small>{delen ? ochtendWaardes || 'tik om te wijzigen' : 'herstel, gewicht, schermtijd'}</small>
+          <small>{delen ? ochtendWaardes || 'tik om te wijzigen' : 'gewicht, schermtijd'}</small>
         </button>
         <div className="b-leg">
           <small><i style={{ background: 'var(--b-accent)' }} />Taken</small>
@@ -171,9 +175,11 @@ function Vandaag(p: BasisProps & { vandaagLijst: Taak[]; open: (x: Paneel) => vo
         </div>
       )}
 
-      {delen < 3 && (
+      {delen < 2 && (
         <button type="button" className="b-knop" onClick={() => p.open('invullen')}>{delen === 0 ? 'Ochtend invullen' : 'Ochtend aanvullen'}</button>
       )}
+
+      <NachtKaart ds={p.m.dataset} onOpen={() => p.open('nacht')} />
 
       <TrainingKaart m={p.m} onOpen={() => p.open('training')} />
 

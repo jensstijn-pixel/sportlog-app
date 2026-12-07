@@ -1,10 +1,11 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import type { Gewicht, Herstel, Schermtijd, Weegschaal } from '../types'
+import type { Gewicht, Schermtijd, Weegschaal } from '../types'
 import { SCHERMTIJD_APPS, WEEGSCHALEN } from '../types'
 import { isoDatum, nuISO, parseISO, vandaagISO } from '../lib/datum'
 import { Sheet } from './Sheet'
 
-/** Ochtend invullen: Oura, gewicht en schermtijd van gisteren in één paneel.
+/** Ochtend invullen: gewicht en schermtijd van gisteren in één paneel. De Oura-cijfers vult Jens sinds 7 dec 2026
+ *  niet meer in: die komen uit de API (kaart Vannacht).
  *  Velden staan voorgevuld als die dag al iets heeft; anders staat je vorige waarde er grijs in.
  *  Alleen onderdelen die je aanraakt worden bewaard, leegmaken wist niets (zelfde regels als het oude paneel). */
 
@@ -22,12 +23,11 @@ function vorige<T extends { datum: string }>(alles: Record<string, T>, dag: stri
 }
 
 export function Invullen({
-  herstel, gewicht, schermtijd, onBewaar, onDicht,
+  gewicht, schermtijd, onBewaar, onDicht,
 }: {
-  herstel: Record<string, Herstel>
   gewicht: Record<string, Gewicht>
   schermtijd: Record<string, Schermtijd>
-  onBewaar: (w: { herstel?: Herstel; gewicht?: Gewicht; schermtijd?: Schermtijd }) => void
+  onBewaar: (w: { gewicht?: Gewicht; schermtijd?: Schermtijd }) => void
   onDicht: () => void
 }) {
   const vandaag = vandaagISO()
@@ -36,47 +36,40 @@ export function Invullen({
   const laatsteSchaal: Weegschaal = Object.values(gewicht).filter((g) => g.weegschaal).sort((a, b) => b.datum.localeCompare(a.datum))[0]?.weegschaal ?? 'withings-pa'
 
   const start = (d: string) => {
-    const h = herstel[d], g = gewicht[d], s = schermtijd[dagErvoor(d)]
+    const g = gewicht[d], s = schermtijd[dagErvoor(d)]
     return {
-      h: { u: uur(h?.slaapMinuten), m: minuut(h?.slaapMinuten), readiness: tekst(h?.readiness), score: tekst(h?.slaapScore), hrv: tekst(h?.hrv), rhr: tekst(h?.rusthartslag), temp: tekst(h?.tempAfwijking) },
       g: { kg: g ? tekst(g.kg) : '', schaal: g?.weegschaal ?? laatsteSchaal },
       s: { u: uur(s?.totaalMinuten), m: minuut(s?.totaalMinuten), flits: tekst(s?.aftrek?.[SCHERMTIJD_APPS[0]]) },
     }
   }
   const [w, setW] = useState(() => start(dag))
-  const [geraakt, setGeraakt] = useState({ h: false, g: false, s: false })
-  const zet = <K extends 'h' | 'g' | 's'>(k: K, veld: keyof (typeof w)[K]) => (v: string) => {
+  const [geraakt, setGeraakt] = useState({ g: false, s: false })
+  const zet = <K extends 'g' | 's'>(k: K, veld: keyof (typeof w)[K]) => (v: string) => {
     setW((x) => ({ ...x, [k]: { ...x[k], [veld]: v } }))
     setGeraakt((x) => ({ ...x, [k]: true }))
   }
-  function kiesDag(d: string) { setDag(d); setW(start(d)); setGeraakt({ h: false, g: false, s: false }) }
+  function kiesDag(d: string) { setDag(d); setW(start(d)); setGeraakt({ g: false, s: false }) }
 
   // Voorbeeldwaarden
   const vb = {
-    slaap: vorige(herstel, dag, (x) => x.slaapMinuten), readiness: vorige(herstel, dag, (x) => x.readiness), score: vorige(herstel, dag, (x) => x.slaapScore),
-    hrv: vorige(herstel, dag, (x) => x.hrv), rhr: vorige(herstel, dag, (x) => x.rusthartslag), kg: vorige(gewicht, dag, (x) => x.kg),
+    kg: vorige(gewicht, dag, (x) => x.kg),
     scherm: vorige(schermtijd, schermDag, (x) => x.totaalMinuten),
   }
 
   // Waardes + controles
-  const slaap = samen(w.h.u, w.h.m)
-  const hv = { readiness: getal(w.h.readiness), score: getal(w.h.score), hrv: getal(w.h.hrv), rhr: getal(w.h.rhr), temp: getal(w.h.temp) }
-  const herstelIets = slaap != null || Object.values(hv).some((x) => x != null)
   const n = getal(w.g.kg)
   const kg = n != null && n >= 40 && n <= 200 ? Math.round(n * 10) / 10 : null
   const tikfout = !!w.g.kg.trim() && kg == null
   const totaal = samen(w.s.u, w.s.m), flits = getal(w.s.flits)
 
-  const bH = geraakt.h && herstelIets
   const bG = geraakt.g && kg != null
   const bS = geraakt.s && (totaal != null || flits != null)
-  const kan = !tikfout && (bH || bG || bS)
+  const kan = !tikfout && (bG || bS)
 
   function bewaar(sluit: () => void) {
     if (!kan) return
     const nu = nuISO()
     onBewaar({
-      herstel: bH ? { datum: dag, slaapMinuten: slaap, slaapScore: hv.score, readiness: hv.readiness, hrv: hv.hrv, rusthartslag: hv.rhr, tempAfwijking: hv.temp, bijgewerkt: nu } : undefined,
       gewicht: bG ? { datum: dag, kg: kg!, weegschaal: w.g.schaal, bijgewerkt: nu } : undefined,
       schermtijd: bS ? { datum: schermDag, totaalMinuten: totaal, aftrek: { [SCHERMTIJD_APPS[0]]: flits }, bijgewerkt: nu } : undefined,
     })
@@ -109,24 +102,6 @@ export function Invullen({
               <button key={d} type="button" role="tab" aria-selected={dag === d} onClick={() => kiesDag(d)}>{l}</button>
             ))}
           </div>
-        </div>
-
-        <h3 className="b-sectie">Vannacht</h3>
-        <div className="b-veld">
-          <label>Slaap<small>Total sleep</small></label>
-          {invoer(w.h.u, zet('h', 'u'), uur(vb.slaap), { kort: true, label: 'Slaap, uren' })}<span className="eh kort">u</span>
-          {invoer(w.h.m, zet('h', 'm'), minuut(vb.slaap), { kort: true, label: 'Slaap, minuten' })}<span className="eh kort">m</span>
-        </div>
-        <div className="b-veld"><label>Readiness</label>{invoer(w.h.readiness, zet('h', 'readiness'), vb.readiness, { label: 'Readiness' })}<span className="eh" /></div>
-        <div className="b-veld"><label>Slaapscore</label>{invoer(w.h.score, zet('h', 'score'), vb.score, { label: 'Slaapscore' })}<span className="eh" /></div>
-        <div className="b-veld"><label>HRV<small>gemiddeld</small></label>{invoer(w.h.hrv, zet('h', 'hrv'), vb.hrv, { label: 'HRV' })}<span className="eh">ms</span></div>
-        <div className="b-veld"><label>Rusthartslag<small>laagste</small></label>{invoer(w.h.rhr, zet('h', 'rhr'), vb.rhr, { label: 'Rusthartslag' })}<span className="eh">bpm</span></div>
-        <div className="b-veld">
-          <label>Temperatuur<small>afwijking, mag negatief</small></label>
-          {/* Het cijfertoetsenbord van iOS heeft geen minteken (Jens, 29-11): daarom een ±-knop. */}
-          <button type="button" className="b-plusmin" aria-label="Plus of min"
-            onClick={() => { const t = w.h.temp.trim(); zet('h', 'temp')(t.startsWith('-') ? t.slice(1) : `-${t}`) }}>±</button>
-          {invoer(w.h.temp, zet('h', 'temp'), '0,0', { dec: true, kort: true, label: 'Temperatuur' })}<span className="eh">°C</span>
         </div>
 
         <h3 className="b-sectie">Gewicht</h3>

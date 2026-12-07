@@ -225,3 +225,28 @@ button.b-kaart:active { transform: scale(.98); }
 .b-etenlijst .b-rij .tekst small { white-space: normal; }
 .b-regels { margin: 0; padding-left: 18px; list-style: disc; color: var(--b-ink2); font-size: 15px; }
 .b-regels li + li { margin-top: 6px; }
+
+/* Vannacht (sinds 7 dec 2026: Oura API via de Mac, niets meer invullen) */
+.b-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 4px; }
+.b-trio > span { display: block; min-width: 0; }
+.b-trio b { display: block; font: 700 24px/1.15 var(--b-rond); letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 0; white-space: nowrap; }
+.b-trio b i { font-style: normal; font-size: 14px; font-weight: 600; color: var(--b-ink2); }
+.b-trio small { display: block; font-size: 13px; font-weight: 500; color: var(--b-ink2); }
+.b-trio em { display: block; font-style: normal; font-size: 13px; font-weight: 600; color: var(--b-ink2); font-variant-numeric: tabular-nums; margin-top: 1px; }
+.b-trio.groot b { font-size: 30px; }
+.b-trio em.let, .b-nachtrij .w.let { color: var(--b-ring2); }
+.b-trio em.goed, .b-nachtrij .w.goed { color: var(--b-accent); }
+.b-trio em.slecht, .b-nachtrij .w.slecht { color: var(--b-rood); }
+.b-nacht .sub { margin-top: 4px; }
+.b-nachtkop { margin: 10px 0 4px; }
+.b-nachttekst { font-size: 16px; line-height: 1.45; margin-top: 12px !important; }
+.b-chip.rustig i { background: var(--b-accent); }
+.b-chip.zwaar i { background: var(--b-rood); }
+.b-seg-vol { display: flex; width: 100%; margin: 4px 0 14px; }
+.b-seg-vol button { flex: 1; min-width: 0; padding: 0 6px; }
+.b-grafiekkop { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.b-grafiekkop b { font: 700 24px/1.2 var(--b-rond); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.b-grafiekkop span { font-size: 14px; color: var(--b-ink2); }
+.b-grafiekvoet { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+.b-grafiekvoet > span { font-size: 14px; color: var(--b-ink2); }
+.b-nachtrij .w { color: var(--b-ink); font-weight: 600; }

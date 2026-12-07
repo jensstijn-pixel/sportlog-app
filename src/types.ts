@@ -250,6 +250,25 @@ export interface HerstelPunt {
   rusthartslag: number | null
   readiness: number | null
   temp: number | null
+  /** Sinds de Oura API (7 dec 2026); ontbreken bij handmatig ingevulde dagen. */
+  slaapscore_band?: string | null
+  naar_bed?: string | null
+  opgestaan?: string | null
+  diep_min?: number | null
+  rem_min?: number | null
+  licht_min?: number | null
+  wakker_min?: number | null
+  efficientie?: number | null
+}
+
+/** De laatste nacht met de duiding van de Mac (oura.py): dezelfde reflectie en signalen als de brief.
+ *  Staat `datum` niet op vandaag, dan heeft de ring nog niet gesynct of is hij niet gedragen. */
+export interface Nacht {
+  datum: string
+  reflectie: string | null
+  signalen: { sleutel: string; ernst: number; tekst: string }[]
+  /** 14-daags gemiddelde vóór vandaag (zelfde maatstaf als de brief). */
+  gemiddelde: { hrv: number | null; slaap_min: number | null; readiness: number | null; slaapscore: number | null; rusthartslag: number | null }
 }
 
 export interface OefeningPunt {
@@ -293,6 +312,7 @@ export interface Dataset {
   vanaf: string
   herstel_bron?: string | null
   herstel: HerstelPunt[]
+  nacht?: Nacht | null
   oefeningen: Record<string, OefeningPunt[]>
   sessies: SessiePunt[]
   samenhang: Samenhang
