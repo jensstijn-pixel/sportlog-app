@@ -430,4 +430,20 @@ export interface EtenWeek {
   rotatie: string[]
   dagen: EtenDag[]
   boodschappen: { week: string; vanaf: string; items: { product: string; aantal: string }[]; noot: string } | null
+  /** Vrije momenten per week (ma–zo), uit Bregje-Voeding/sjablonen.json. Ontbreekt in oudere bestanden: 2. */
+  vrijPerWeek?: number
+}
+
+/** Een vrij moment (sinds 9 dec 2026): uit eten, afhaal, lunchen, cake. Er horen er een paar per week bij
+ *  het plan; daarna is de volgende maaltijd weer schema. Geen calorieën, alleen een tik.
+ *  De app schrijft vrijmomenten/<id>.json; de Mac telt ze in de brief (zondag). */
+export interface VrijMoment {
+  id: string
+  /** YYYY-MM-DD, de dag waar het moment bij hoort */
+  datum: string
+  /** ISO 8601, moment van aantikken */
+  gemaakt: string
+  bijgewerkt: string
+  /** Per ongeluk aangetikt en weggehaald: telt niet mee. Blijft als bestand staan, zodat het andere toestel het ook ziet. */
+  verwijderd?: boolean
 }

@@ -1,4 +1,4 @@
-import type { Dagbrief, Dataset, EtenWeek, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
+import type { Dagbrief, Dataset, EtenWeek, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, VrijMoment, Weekoverzicht } from '../types'
 import { nuISO, weekJaar, weeknummer } from './datum'
 import type { Bregje, GeldWeek, MeppieMelding, Rapport } from '../dashboard/typen'
 import { opslag, type Instellingen } from './opslag'
@@ -191,6 +191,42 @@ export async function syncTaken(): Promise<SyncResultaat> {
     }
   }
   return { verzonden, wachtend: opslag.takenWachtrij().length, fout: restfout }
+}
+
+/** Werkt de wachtrij met vrije momenten af (sinds 9 dec 2026): één bestand per moment,
+ *  vrijmomenten/<id>.json. Bewust een eigen map, los van voeding/ waar de Mac in schrijft. */
+export async function syncVrij(): Promise<SyncResultaat> {
+  const inst = opslag.instellingen()
+  const wachtrij = opslag.vrijWachtrij()
+  if (!inst.token) return { verzonden: 0, wachtend: wachtrij.length, fout: 'Nog niet gekoppeld.' }
+  if (!wachtrij.length) return { verzonden: 0, wachtend: 0 }
+  if (!navigator.onLine) return { verzonden: 0, wachtend: wachtrij.length, fout: 'Offline.' }
+
+  const alles = opslag.vrij()
+  let verzonden = 0
+  let restfout: string | undefined
+
+  for (const id of [...wachtrij]) {
+    const m = alles.find((x) => x.id === id)
+    if (!m) {
+      opslag.zetVrijWachtrij(opslag.vrijWachtrij().filter((w) => w !== id))
+      continue
+    }
+    try {
+      await schrijfBestand(
+        inst,
+        `vrijmomenten/${id}.json`,
+        JSON.stringify(m, null, 2) + '\n',
+        m.verwijderd ? `Vrij moment weg ${m.datum}` : `Vrij moment ${m.datum}`,
+      )
+      opslag.zetVrijWachtrij(opslag.vrijWachtrij().filter((w) => w !== id))
+      verzonden++
+    } catch (e) {
+      restfout = e instanceof Error ? e.message : 'Onbekende fout.'
+      break
+    }
+  }
+  return { verzonden, wachtend: opslag.vrijWachtrij().length, fout: restfout }
 }
 
 /** Werkt de wachtrij met herstelcijfers af: één bestand per dag. */
@@ -550,7 +586,7 @@ export async function haalBijVanRepo(): Promise<number> {
   let erbij = 0
 
   async function map<T>(
-    naam: 'herstel' | 'gewicht' | 'schermtijd' | 'taken' | 'notities' | 'meppie',
+    naam: 'herstel' | 'gewicht' | 'schermtijd' | 'taken' | 'notities' | 'meppie' | 'vrijmomenten',
     lokaalHeeft: (sleutel: string) => boolean,
     wacht: string[],
     altijdBijInit: (sleutel: string) => boolean,
@@ -602,6 +638,13 @@ export async function haalBijVanRepo(): Promise<number> {
     const per = new Map(opslag.meppie().map((x) => [x.id, x]))
     for (const x of items) if (x.id) per.set(x.id, x)
     opslag.zetMeppie([...per.values()].sort((a, b) => b.gemaakt.localeCompare(a.gemaakt)))
+  })
+
+  // Vrije momenten: weinig bestanden, en de teller moet op telefoon en laptop gelijk zijn, dus altijd bijhalen.
+  await map<VrijMoment>('vrijmomenten', (id) => opslag.vrij().some((x) => x.id === id), opslag.vrijWachtrij(), () => true, (items) => {
+    const per = new Map(opslag.vrij().map((x) => [x.id, x]))
+    for (const x of items) if (x.id) per.set(x.id, x)
+    opslag.zetVrij([...per.values()].sort((a, b) => (a.gemaakt < b.gemaakt ? 1 : -1)))
   })
 
   opslag.zetRepoSha(shas)

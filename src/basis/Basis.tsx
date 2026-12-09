@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { EtenWeek, Gewicht, Herstel, Schermtijd, Taak } from '../types'
+import type { EtenWeek, Gewicht, Herstel, Schermtijd, Taak, VrijMoment } from '../types'
 import { gisterenISO, nuISO, vandaagISO } from '../lib/datum'
 import { langeDag, korteDag, parseTraining, type Model } from '../dashboard/model'
 import { InstellingenPagina } from '../dashboard/InstellingenPagina'
@@ -36,6 +36,9 @@ export interface BasisProps {
   onToevoegen: (tekst: string) => void
   onTaakBewaar: (t: Taak) => void
   eten: EtenWeek | null
+  vrij: VrijMoment[]
+  onVrijErbij: () => void
+  onVrijWeg: (m: VrijMoment) => void
 }
 
 const kg1 = (n: number) => n.toFixed(1).replace('.', ',')
@@ -94,7 +97,7 @@ export function Basis(p: BasisProps) {
     <div className="b-app">
       <main className="b-scroll">
         {actief === 'vandaag' && <Vandaag {...p} vandaagLijst={vandaagLijst} open={setPaneel} />}
-        {actief === 'eten' && <EtenTab week={p.eten} melding={<Melding {...p} open={setPaneel} />} />}
+        {actief === 'eten' && <EtenTab week={p.eten} vrij={p.vrij} onVrijErbij={p.onVrijErbij} onVrijWeg={p.onVrijWeg} melding={<Melding {...p} open={setPaneel} />} />}
         {actief === 'taken' && <TakenTab {...p} vandaagLijst={vandaagLijst} open={setPaneel} />}
       </main>
       <div className="b-tabplek"><nav className="b-tabbar" aria-label="Tabs">

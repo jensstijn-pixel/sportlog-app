@@ -1,4 +1,4 @@
-import type { Dagbrief, Dataset, EtenWeek, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, Weekoverzicht } from '../types'
+import type { Dagbrief, Dataset, EtenWeek, FinancienDuiding, Gewicht, Herstel, Notitie, OpenVraag, Post, Schermtijd, Signaal, Taak, Verrijking, VrijMoment, Weekoverzicht } from '../types'
 import type { Bregje, GeldWeek, MeppieMelding, Rapport } from '../dashboard/typen'
 
 /** localStorage is de bron van waarheid op de telefoon: de app werkt volledig
@@ -33,6 +33,8 @@ const K = {
   geldWeek: 'sportlog.geldWeek',
   laatsteSync: 'sportlog.laatsteSync',
   eten: 'sportlog.eten',
+  vrij: 'sportlog.vrij',
+  vrijWachtrij: 'sportlog.vrijWachtrij',
 }
 
 export interface Instellingen {
@@ -164,6 +166,12 @@ export const opslag = {
   eten: () => lees<EtenWeek | null>(K.eten, null),
   zetEten: (w: EtenWeek) => schrijf(K.eten, w),
 
+  /** Vrije momenten (sinds 9 dec 2026), nieuwste eerst; ook de weggehaalde (verwijderd: true). */
+  vrij: () => lees<VrijMoment[]>(K.vrij, []),
+  zetVrij: (l: VrijMoment[]) => schrijf(K.vrij, l),
+  vrijWachtrij: () => lees<string[]>(K.vrijWachtrij, []),
+  zetVrijWachtrij: (ids: string[]) => schrijf(K.vrijWachtrij, ids),
+
 }
 
 /** Een Meppie-melding bewaren en in de wachtrij zetten. */
@@ -199,6 +207,16 @@ export function bewaarGewicht(g: Gewicht): Record<string, Gewicht> {
   const wachtrij = opslag.gewichtWachtrij()
   if (!wachtrij.includes(g.datum)) opslag.zetGewichtWachtrij([...wachtrij, g.datum])
   return alles
+}
+
+/** Vrij moment toevoegen of bijwerken (ook weghalen: verwijderd = true); retourneert de nieuwe lijst. */
+export function bewaarVrij(m: VrijMoment): VrijMoment[] {
+  const nieuw = [m, ...opslag.vrij().filter((x) => x.id !== m.id)]
+  nieuw.sort((a, b) => (a.gemaakt < b.gemaakt ? 1 : -1))
+  opslag.zetVrij(nieuw)
+  const wachtrij = opslag.vrijWachtrij()
+  if (!wachtrij.includes(m.id)) opslag.zetVrijWachtrij([...wachtrij, m.id])
+  return nieuw
 }
 
 /** Taak toevoegen of bijwerken; retourneert de nieuwe lijst (nieuwste eerst). */

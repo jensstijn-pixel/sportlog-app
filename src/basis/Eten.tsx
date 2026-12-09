@@ -1,18 +1,28 @@
-import { useState } from 'react'
-import type { EtenDag, EtenItem, EtenWeek } from '../types'
-import { vandaagISO } from '../lib/datum'
+import { useRef, useState } from 'react'
+import type { EtenDag, EtenItem, EtenWeek, VrijMoment } from '../types'
+import { parseISO, vandaagISO, weekDagen } from '../lib/datum'
 import { Sheet } from './Sheet'
 
 /** Eten-tab (sinds 2 dec 2026). Toont het dagsjabloon van vandaag, de komende dagen en (za/zo) de
  *  boodschappen voor volgende week. Alles komt van de Mac (voeding/week.json); de app telt niets en
- *  vinkt niets af: het idee is juist dat Jens niet meer bijhoudt (Bregje-Voeding/HISTORY.md, 2-12). */
+ *  vinkt niets af: het idee is juist dat Jens niet meer bijhoudt (Bregje-Voeding/HISTORY.md, 2-12).
+ *  Uitzondering sinds 9 dec 2026: vrije momenten (uit eten, afhaal, cake) tik je aan, zodat ze bij het plan
+ *  horen in plaats van het te breken. Geen calorieën, alleen een teller per week (check full body + cut). */
 
 const getal = (n: number) => n.toLocaleString('nl-NL')
 const CHEV = <svg className="b-chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" /></svg>
 
 type Open = { werk: EtenItem } | { dag: EtenDag } | null
 
-export function EtenTab({ week, melding }: { week: EtenWeek | null; melding?: React.ReactNode }) {
+interface EtenTabProps {
+  week: EtenWeek | null
+  vrij: VrijMoment[]
+  onVrijErbij: () => void
+  onVrijWeg: (m: VrijMoment) => void
+  melding?: React.ReactNode
+}
+
+export function EtenTab({ week, vrij, onVrijErbij, onVrijWeg, melding }: EtenTabProps) {
   const [open, setOpen] = useState<Open>(null)
   const vandaag = vandaagISO()
   const dagen = (week?.dagen ?? []).filter((d) => d.datum >= vandaag)
@@ -35,6 +45,8 @@ export function EtenTab({ week, melding }: { week: EtenWeek | null; melding?: Re
           <DagItems dag={nu} onWerk={(w) => setOpen({ werk: w })} />
         </section>
       )}
+
+      <VrijeMomenten vrij={vrij} per={week?.vrijPerWeek ?? 2} onErbij={onVrijErbij} onWeg={onVrijWeg} />
 
       {later.length > 0 && (
         <section className="b-eten">
@@ -81,6 +93,48 @@ export function EtenTab({ week, melding }: { week: EtenWeek | null; melding?: Re
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** "Di 9 dec" */
+function dagKort(iso: string) {
+  const s = parseISO(iso).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '')
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/** Teller voor deze week (ma–zo). Eén tik = één moment; een dubbele tik binnen 2 s telt één keer. */
+function VrijeMomenten({ vrij, per, onErbij, onWeg }: { vrij: VrijMoment[]; per: number; onErbij: () => void; onWeg: (m: VrijMoment) => void }) {
+  const laatsteTik = useRef(0)
+  const dagen = weekDagen(new Date())
+  const deze = vrij
+    .filter((m) => !m.verwijderd && m.datum >= dagen[0] && m.datum <= dagen[6])
+    .sort((a, b) => (a.gemaakt < b.gemaakt ? -1 : 1))
+  const n = deze.length
+  const vandaagAl = deze.some((m) => m.datum === vandaagISO())
+  const tik = () => {
+    const nu = Date.now()
+    if (nu - laatsteTik.current < 2000) return
+    laatsteTik.current = nu
+    onErbij()
+  }
+
+  return (
+    <section className="b-eten">
+      <div className="b-h"><h2>Vrije momenten</h2><span className={n > per ? 'b-over' : undefined}>{n} van {per} deze week</span></div>
+      <div className="b-bollen" aria-hidden="true">
+        {Array.from({ length: Math.max(per, n) }, (_, i) => <i key={i} data-vol={i < n} data-over={i >= per} />)}
+      </div>
+      {deze.map((m) => (
+        <div key={m.id} className="b-rij">
+          <span className="tekst">{dagKort(m.datum)} · {m.gemaakt.slice(11, 16)}</span>
+          <button type="button" className="b-weg" onClick={() => onWeg(m)}>Weghalen</button>
+        </div>
+      ))}
+      <button type="button" className="b-knop zacht b-vrijknop" onClick={tik}>Vrij moment aantikken</button>
+      <p className="b-noot">{vandaagAl
+        ? 'Genoteerd. Je volgende maaltijd is gewoon weer schema.'
+        : 'Uit eten, afhaal, lunchen of cake: tik het aan. Daarna is je volgende maaltijd gewoon weer schema.'}</p>
+    </section>
   )
 }
 

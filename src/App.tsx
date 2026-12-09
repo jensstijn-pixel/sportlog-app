@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Gewicht as GewichtType, Herstel as HerstelType, Notitie, Schermtijd as SchermtijdType, Taak } from './types'
-import { bewaarGewicht, bewaarHerstel, bewaarSchermtijd, bewaarTaak, nieuwId, opslag } from './lib/opslag'
+import type { Gewicht as GewichtType, Herstel as HerstelType, Notitie, Schermtijd as SchermtijdType, Taak, VrijMoment } from './types'
+import { bewaarGewicht, bewaarHerstel, bewaarSchermtijd, bewaarTaak, bewaarVrij, nieuwId, opslag } from './lib/opslag'
 import {
   haalBijVanRepo,
   haalTerug,
@@ -9,6 +9,7 @@ import {
   syncPosten,
   syncSchermtijd,
   syncTaken,
+  syncVrij,
   syncWachtrij,
   syncMeppie,
 } from './lib/github'
@@ -29,7 +30,8 @@ function aantalWachtend(): number {
     opslag.schermtijdWachtrij().length +
     opslag.gewichtWachtrij().length +
     opslag.postenWachtrij().length +
-    opslag.meppieWachtrij().length
+    opslag.meppieWachtrij().length +
+    opslag.vrijWachtrij().length
   )
 }
 
@@ -41,6 +43,7 @@ export default function App() {
     opslag.schermtijd(),
   )
   const [gewicht, setGewicht] = useState<Record<string, GewichtType>>(() => opslag.gewicht())
+  const [vrij, setVrij] = useState<VrijMoment[]>(() => opslag.vrij())
   const [, setWachtend] = useState(() => aantalWachtend())
   const [syncBezig, setSyncBezig] = useState(false)
   const [syncFout, setSyncFout] = useState<string | undefined>()
@@ -62,6 +65,7 @@ export default function App() {
       await syncGewicht(),
       await syncPosten(),
       await syncMeppie(),
+      await syncVrij(),
     ]
     setWachtend(aantalWachtend())
     let fout = uitkomsten.find((r) => r.fout)?.fout
@@ -74,6 +78,7 @@ export default function App() {
         setHerstel(opslag.herstel())
         setSchermtijd(opslag.schermtijd())
         setGewicht(opslag.gewicht())
+        setVrij(opslag.vrij())
       }
       setAfgeleid((n) => n + 1)
     } catch (e) {
@@ -113,6 +118,21 @@ export default function App() {
 
   function taakBewaren(taak: Taak) {
     setTaken(bewaarTaak(taak))
+    setWachtend(aantalWachtend())
+    void synchroniseer()
+  }
+
+  /** Vrij moment aantikken (sinds 9 dec 2026). Hoort bij vandaag. */
+  function vrijErbij() {
+    const nu = nuISO()
+    setVrij(bewaarVrij({ id: nieuwId(), datum: nu.slice(0, 10), gemaakt: nu, bijgewerkt: nu }))
+    setWachtend(aantalWachtend())
+    void synchroniseer()
+  }
+
+  /** Per ongeluk aangetikt: weghalen. Het bestand blijft, met verwijderd = true (de laptop ziet het dan ook). */
+  function vrijWeg(m: VrijMoment) {
+    setVrij(bewaarVrij({ ...m, verwijderd: true, bijgewerkt: nuISO() }))
     setWachtend(aantalWachtend())
     void synchroniseer()
   }
@@ -164,6 +184,9 @@ export default function App() {
       onToevoegen={taakToevoegen}
       onTaakBewaar={taakBewaren}
       eten={opslag.eten()}
+      vrij={vrij}
+      onVrijErbij={vrijErbij}
+      onVrijWeg={vrijWeg}
     />
   )
 }
